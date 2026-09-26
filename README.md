@@ -1,4 +1,4 @@
-# AlphaPicks — Stock Recommendation Subscription Platform
+# Bullscribe — Stock Recommendation Subscription Platform
 
 A production-ready **Next.js 16 (App Router, JavaScript)** application for selling
 research-backed stock recommendations as subscriptions.
@@ -17,6 +17,7 @@ research-backed stock recommendations as subscriptions.
 | Pricing | Monthly ₹1,000 · Annual ₹10,000 · Lifetime ₹29,999 (one-time) with a comparison table |
 | Payments | Razorpay Checkout for **subscriptions** and **one-time orders**, HMAC signature verification on both |
 | Webhooks | `/api/webhooks/razorpay` verifies `x-razorpay-signature` and syncs every lifecycle event into `subscriptions` |
+| Coupons | Admin-created discount codes (`%` or flat ₹) with optional expiry and scope — **first billing cycle only** (auto-refund after charge 1) or **every cycle** — applied at checkout and validated server-side |
 | Customer dashboard | Plan/status overview, days remaining, gated recommendations, cancel at period end / cancel now, plan upgrade-downgrade, billing history, account settings |
 | Admin dashboard | `requireAdmin()` auth (role = 'admin') + instruction panel with the exact SQL until you are admin; users & subscription view (plans, status, billing history) and CRUD for stock recommendations with publish/unpublish toggle, subscriber count and revenue stats |
 | Data model | `profiles`, `subscriptions`, `stock_recommendations` with triggers, helper functions and RLS policies |
@@ -48,7 +49,9 @@ cp .env.example .env.local   # then fill in real values
 2. Paste and run `supabase/migrations/0001_init.sql`
 3. Paste and run `supabase/migrations/0002_admin_access.sql` (admin policies)
 4. Paste and run `supabase/migrations/0003_single_admin.sql` (only one admin may ever exist)
-5. (Optional) Paste and run `supabase/seed.sql` for three sample recommendations
+5. Paste and run `supabase/migrations/0004_coupons.sql` (discount codes)
+6. Paste and run `supabase/migrations/0005_coupon_first_cycle.sql` (first-cycle coupons + auto-refund bookkeeping)
+7. (Optional) Paste and run `supabase/seed.sql` for three sample recommendations
 
 This creates the three tables, the `handle_new_user` trigger (auto-creates a
 `profiles` row for every new auth user), `updated_at` triggers, the
@@ -112,8 +115,8 @@ Create two recurring plans (Dashboard → Subscriptions → Plans → Create pla
 
 | Plan | Period | Amount |
 | --- | --- | --- |
-| AlphaPicks Monthly | 1 month | ₹1,000 (`100000` paise) |
-| AlphaPicks Annual | 1 year | ₹10,000 (`1000000` paise) |
+| Bullscribe Monthly | 1 month | ₹1,000 (`100000` paise) |
+| Bullscribe Annual | 1 year | ₹10,000 (`1000000` paise) |
 
 Put the resulting ids into `RAZORPAY_PLAN_ID_MONTHLY` and
 `RAZORPAY_PLAN_ID_ANNUAL`. Shortcut via API:
@@ -121,12 +124,12 @@ Put the resulting ids into `RAZORPAY_PLAN_ID_MONTHLY` and
 ```bash
 curl -u rzp_test_KEY:SECRET https://api.razorpay.com/v1/plans \
   -d period=monthly -d interval=1 \
-  -d 'item[name]=AlphaPicks Monthly' \
+  -d 'item[name]=Bullscribe Monthly' \
   -d item[amount]=100000 -d item[currency]=INR
 
 curl -u rzp_test_KEY:SECRET https://api.razorpay.com/v1/plans \
   -d period=yearly -d interval=1 \
-  -d 'item[name]=AlphaPicks Annual' \
+  -d 'item[name]=Bullscribe Annual' \
   -d item[amount]=1000000 -d item[currency]=INR
 ```
 
@@ -210,9 +213,11 @@ src/
       layout.js                # requireAdmin()
       page.js                  # stats + quick links
       users/                   # all users, roles, subscriptions, billing history
+      coupons/                 # discount codes (create / delete = invalid)
       recommendations/         # table + server actions (create/update/delete/publish)
     api/
-      checkout/route.js        # creates Razorpay subscription or order
+      checkout/route.js        # creates Razorpay subscription or order (coupon aware)
+      coupons/validate/route.js# check a code against a plan
       payments/verify/route.js # verifies one-time checkout signature
       subscriptions/cancel/route.js
       webhooks/razorpay/route.js
@@ -222,10 +227,12 @@ src/
     marketing/                 # header, footer
     auth/                      # forms + Google button
     dashboard/                 # nav, user menu, settings forms, subscription manager
-    admin/                     # nav, users table, access panel, recommendation form/dialog/table
+    admin/                     # nav, users table, coupon dialog/table, access panel, recommendation form/dialog/table
+    checkout/                  # subscribe button + coupon field
     checkout/subscribe-button.js
   lib/
     plans.js                   # plan catalogue (prices, features, period helpers)
+    coupons.js                 # coupon code normalising + discount maths
     auth.js                    # requireUser / requireAdmin / profile + subscription queries
     subscription.js            # status → UI state helpers
     subscription-sync.js       # mirrors Razorpay subscriptions into Supabase
@@ -260,6 +267,38 @@ src/
 3. Server recomputes `HMAC_SHA256(order_id|payment_id)` and only then activates
    the row (`payment.captured` webhook is a second, idempotent safety net).
 
+### Coupons
+
+1. **Admin → Coupons → New coupon** — code, `%` or flat ₹, optional expiry, and
+   the scope:
+   - **First billing cycle only** (default) — e.g. a ₹1,000 monthly plan with a
+     ₹200-off coupon charges ₹1,000 for payment 1, refunds ₹200 automatically,
+     and every later cycle bills ₹1,000.
+   - **Every billing cycle** — the price stays discounted for the whole
+     subscription.
+2. The customer types the code into **“Have a coupon?”** next to the pay button;
+   `POST /api/coupons/validate` returns the discount, scope and net price for
+   that plan.
+3. `/api/checkout` re-validates the code (service role — the table is
+   admin-only), then:
+   - **one-time plan** → the Razorpay order is created with the reduced amount;
+   - **every-cycle coupon** → a discounted copy of the Razorpay plan is created
+     once per coupon+plan (cached in `coupons.razorpay_plan_ids`) and
+     subscribed to, so each cycle bills the discounted price;
+   - **first-cycle coupon** → the subscription is created on the **normal**
+     plan (`first_cycle_discount = true` on the row), and the
+     `subscription.charged` / `payment.captured` webhook refunds
+     `discount_amount` from the first successful payment
+     (`razorpay.payments.refund`). The refund is idempotent against webhook
+     retries and the subscription — including the UPI mandate — is never
+     touched, so cycle 2 onwards bills the full price.
+4. `coupon_code` + `discount_amount` are stored on the subscription row and
+   shown in the customer's and the admin's billing history (with
+   *refund due* / *refunded*).
+5. **Delete** in the admin panel only sets `is_active = false` — the coupon
+   stops working for new checkouts while existing subscriptions keep their
+   terms (Restore re-enables it).
+
 ### Cancellation / plan change
 
 - **Cancel at period end** → `razorpay.subscriptions.cancel(id, true)` — access
@@ -279,6 +318,7 @@ src/
 | `POST` | `/api/payments/verify` | session + signature | Activate a one-time payment |
 | `POST` | `/api/subscriptions/cancel` | session | Cancel `cycle_end` / `immediate` |
 | `POST` | `/api/webhooks/razorpay` | Razorpay signature | Sync billing events into Supabase |
+| `POST` | `/api/coupons/validate` | session | Check a coupon code and return its discount for a plan |
 
 All mutations are mirrored by **server actions** in
 `src/app/admin/recommendations/actions.js` and
@@ -294,6 +334,7 @@ inside the action (route protection in the proxy is only an optimistic guard).
 | `profiles` | owner, admins | owner (own row, `role` changes blocked by trigger), **single-admin** rule in `0003_single_admin.sql`, trigger on signup |
 | `subscriptions` | owner, admins | **server only** (service role) + owner insert of non-active rows |
 | `stock_recommendations` | admins, or users with an **active** subscription (published rows only) | admins only |
+| `coupons` | admins only (customers are validated server-side via the service role) | admins only |
 
 Key invariants:
 
@@ -318,7 +359,11 @@ Key invariants:
    the `Admin` badge; publish a recommendation → it appears for the subscriber
    instantly.
 7. Unpublish it → it disappears for subscribers (RLS).
-8. Fire a webhook with a bad signature → `401`, nothing written.
+8. In **Admin → Coupons**, create `SAVE20` (20%, first cycle only) → apply it at
+   checkout → first charge is full price with the refund recorded after the
+   webhook → cycle 2 bills the normal price → then delete the coupon and confirm
+   a new checkout with it is rejected.
+9. Fire a webhook with a bad signature → `401`, nothing written.
 
 ---
 
@@ -336,5 +381,5 @@ Key invariants:
 
 ## Disclaimer
 
-AlphaPicks ships as research/educational content — it is not personalised
+Bullscribe ships as research/educational content — it is not personalised
 investment advice. Past performance never guarantees future results.

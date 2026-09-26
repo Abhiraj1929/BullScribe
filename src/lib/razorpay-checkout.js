@@ -33,7 +33,7 @@ export async function openRazorpayCheckout(payload, { onSuccess, onClose, onErro
 
   const options = {
     key: payload.key,
-    name: 'AlphaPicks',
+    name: 'Bullscribe',
     description: payload.plan?.name || 'Subscription',
     image: undefined,
     prefill: {

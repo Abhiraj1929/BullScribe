@@ -1,5 +1,5 @@
 -- ============================================================================
--- AlphaPicks — Admin access
+-- Bullscribe — Admin access
 -- 1. (role rule lives in 0003_single_admin.sql)
 -- 2. Admins can read/update other users' profiles
 -- 3. Closes a privilege-escalation hole in profiles insert

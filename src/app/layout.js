@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
+import { DisclaimerPopup } from "@/components/disclaimer-popup";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,17 +28,17 @@ const siteUrl = toURL(process.env.NEXT_PUBLIC_SITE_URL || FALLBACK_URL).toString
 export const metadata = {
   metadataBase: toURL(siteUrl),
   title: {
-    default: "AlphaPicks — Stock recommendations with a plan",
-    template: "%s — AlphaPicks",
+    default: "Bullscribe — Stock recommendations with a plan",
+    template: "%s — Bullscribe",
   },
   description:
     "Research-backed stock recommendations with buy range, target price and stop-loss levels. Monthly, annual and lifetime plans powered by Razorpay.",
   openGraph: {
-    title: "AlphaPicks — Stock recommendations with a plan",
+    title: "Bullscribe — Stock recommendations with a plan",
     description:
       "Research-backed stock recommendations with buy range, target price and stop-loss levels.",
     url: siteUrl,
-    siteName: "AlphaPicks",
+    siteName: "Bullscribe",
     locale: "en_IN",
     type: "website",
   },
@@ -51,6 +52,7 @@ export default function RootLayout({ children }) {
     >
       <body className="flex min-h-svh flex-col bg-background font-sans text-foreground antialiased">
         {children}
+        <DisclaimerPopup />
         <Toaster position="top-center" richColors />
       </body>
     </html>

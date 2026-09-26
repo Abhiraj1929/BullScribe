@@ -66,6 +66,10 @@ export default async function AdminUsersPage() {
           current_period_end: row.current_period_end,
           payment_id: row.razorpay_payment_id,
           subscription_id: row.razorpay_subscription_id,
+          coupon_code: row.coupon_code ?? null,
+          discount_amount: row.discount_amount ?? null,
+          first_cycle_discount: Boolean(row.first_cycle_discount),
+          first_cycle_refunded: Boolean(row.first_cycle_refunded),
         };
       }),
     };

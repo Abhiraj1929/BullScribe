@@ -100,7 +100,7 @@ const FAQS = [
   },
   {
     q: 'Is this SEBI-registered advice?',
-    a: 'AlphaPicks publishes research and educational content, not personalised investment advice. Consult a SEBI-registered advisor before acting.',
+    a: 'No. Bullscribe is not registered with SEBI as an Investment Adviser or Research Analyst. We publish research and educational content only — never personalised investment advice. Consult a SEBI-registered adviser before acting.',
   },
   {
     q: 'Can I cancel anytime?',
@@ -214,7 +214,7 @@ export default function LandingPage() {
             </h1>
 
             <p className="max-w-xl text-lg text-muted-foreground">
-              AlphaPicks publishes researched stock recommendations with a buy
+              Bullscribe publishes researched stock recommendations with a buy
               range, target price and stop-loss — so every position you take has
               a thesis and a risk budget.
             </p>
@@ -279,7 +279,7 @@ export default function LandingPage() {
       <section id="features" className="border-t border-border bg-muted/20 py-16 sm:py-20">
         <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-2xl space-y-3 text-center">
-            <Badge variant="outline">Why AlphaPicks</Badge>
+            <Badge variant="outline">Why Bullscribe</Badge>
             <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
               Everything a disciplined trade needs
             </h2>
@@ -542,7 +542,7 @@ export default function LandingPage() {
               Your next trade deserves a thesis.
             </h2>
             <p className="mt-1 text-emerald-50">
-              Join 12,400+ investors reading AlphaPicks every morning.
+              Join 12,400+ investors reading Bullscribe every morning.
             </p>
           </div>
           <div className="flex gap-3">

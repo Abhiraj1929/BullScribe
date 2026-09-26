@@ -22,7 +22,7 @@ export function SiteHeader({ user = null }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
             <BarChart3 className="size-4" />
           </span>
-          AlphaPicks
+          Bullscribe
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">

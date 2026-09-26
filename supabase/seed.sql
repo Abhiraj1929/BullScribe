@@ -1,5 +1,5 @@
 -- ============================================================================
--- AlphaPicks — optional seed data (run AFTER 0001_init.sql)
+-- Bullscribe — optional seed data (run AFTER 0001_init.sql)
 -- ============================================================================
 
 insert into public.stock_recommendations

@@ -72,3 +72,24 @@ export function fromUnix(seconds) {
   if (!seconds) return null;
   return new Date(seconds * 1000).toISOString();
 }
+
+/**
+ * Coupons need a discounted price, and Razorpay subscriptions take their
+ * amount from the plan — so create (once) a discounted copy of the plan and
+ * subscribe to that. The id is cached on the coupon row by the caller.
+ */
+export async function createDiscountedPlan({ basePlanId, name, currency, couponCode, amountPaise }) {
+  const razorpay = getRazorpay();
+  const base = await razorpay.plans.fetch(basePlanId);
+
+  const created = await razorpay.plans.create({
+    period: base.period,
+    interval: base.interval,
+    amount: amountPaise,
+    currency: currency || base.currency,
+    name,
+    notes: { app: 'Bullscribe', coupon_code: couponCode },
+  });
+
+  return created.id;
+}

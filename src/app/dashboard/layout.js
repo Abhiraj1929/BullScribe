@@ -37,7 +37,7 @@ export default async function DashboardLayout({ children }) {
               <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
                 <BarChart3 className="size-4" />
               </span>
-              <span className="hidden sm:inline">AlphaPicks</span>
+              <span className="hidden sm:inline">Bullscribe</span>
             </Link>
 
             <Badge className={TONE_CLASSES[state.tone] || TONE_CLASSES.muted}>

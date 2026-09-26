@@ -1,8 +1,8 @@
 import { LoginForm } from '@/components/auth/login-form';
 
 export const metadata = {
-  title: 'Sign in — AlphaPicks',
-  description: 'Sign in to your AlphaPicks account.',
+  title: 'Sign in — Bullscribe',
+  description: 'Sign in to your Bullscribe account.',
 };
 
 export default async function LoginPage({ searchParams }) {

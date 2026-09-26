@@ -147,6 +147,7 @@ export function UsersTable({ rows }) {
                   <tr className="border-b border-border text-left text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Plan</th>
                     <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 font-medium">Coupon</th>
                     <th className="px-3 py-2 font-medium">Period</th>
                     <th className="px-3 py-2 font-medium">Started</th>
                     <th className="px-3 py-2 font-medium">Payment id</th>
@@ -160,6 +161,23 @@ export function UsersTable({ rows }) {
                         <Badge variant="outline" className={TONES[entry.tone] ?? TONES.muted}>
                           {entry.label}
                         </Badge>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        {entry.coupon_code ? (
+                          <span className="font-medium text-emerald-700">
+                            {entry.coupon_code}
+                            {entry.discount_amount
+                              ? ` −₹${Number(entry.discount_amount).toLocaleString('en-IN')}`
+                              : ''}
+                            {entry.first_cycle_discount
+                              ? entry.first_cycle_refunded
+                                ? ' (refunded)'
+                                : ' (refund due)'
+                              : ''}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </td>
                       <td className="px-3 py-2.5 text-muted-foreground">
                         {formatDate(entry.current_period_start)} –{' '}

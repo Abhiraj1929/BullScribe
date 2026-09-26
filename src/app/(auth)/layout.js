@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { BarChart3, ShieldCheck, Sparkles } from 'lucide-react';
 
 export const metadata = {
-  title: 'Sign in — AlphaPicks',
-  description: 'Sign in or create your AlphaPicks account.',
+  title: 'Sign in — Bullscribe',
+  description: 'Sign in or create your Bullscribe account.',
 };
 
 const HIGHLIGHTS = [
@@ -41,7 +41,7 @@ export default function AuthLayout({ children }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-500 text-zinc-950">
             <BarChart3 className="size-4" />
           </span>
-          AlphaPicks
+          Bullscribe
         </Link>
 
         <div className="relative mt-auto space-y-8">
@@ -75,7 +75,7 @@ export default function AuthLayout({ children }) {
             <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-500 text-zinc-950">
               <BarChart3 className="size-4" />
             </span>
-            AlphaPicks
+            Bullscribe
           </Link>
           <Link
             href="/"

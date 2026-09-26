@@ -1,5 +1,5 @@
 -- ============================================================================
--- AlphaPicks — Initial schema
+-- Bullscribe — Initial schema
 -- Tables: profiles, subscriptions, stock_recommendations
 -- Includes: triggers, helper functions, Row Level Security policies
 --

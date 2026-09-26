@@ -1,5 +1,5 @@
 -- ============================================================================
--- AlphaPicks — Single-admin enforcement
+-- Bullscribe — Single-admin enforcement
 -- Exactly one admin may ever exist, and roles change only from here:
 --   * the SQL editor / service role is the only writer that may change roles
 --   * a partial unique index guarantees at most one `role = 'admin'` row

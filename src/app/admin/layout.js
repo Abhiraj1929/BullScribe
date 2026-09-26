@@ -35,7 +35,7 @@ export default async function AdminLayout({ children }) {
             <span className="flex size-8 items-center justify-center rounded-lg bg-zinc-900 text-white">
               <BarChart3 className="size-4" />
             </span>
-            AlphaPicks
+            Bullscribe
             <Badge className="ml-1 bg-zinc-900 text-white">
               <ShieldCheck className="size-3" />
               Admin

@@ -106,7 +106,7 @@ export function LoginForm({ next, initialError }) {
       <GoogleButton next={safeNextPath(next)} />
 
       <p className="text-center text-sm text-muted-foreground">
-        New to AlphaPicks?{' '}
+        New to Bullscribe?{' '}
         <Link
           href={`/signup${next && next !== '/dashboard' ? `?next=${encodeURIComponent(next)}` : ''}`}
           className="font-medium text-foreground underline-offset-4 hover:underline"

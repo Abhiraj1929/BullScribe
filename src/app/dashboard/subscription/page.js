@@ -240,6 +240,7 @@ export default async function SubscriptionPage({ searchParams }) {
                   <tr className="border-b border-border text-left text-muted-foreground">
                     <th className="px-3 py-2 font-medium">Plan</th>
                     <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="px-3 py-2 font-medium">Coupon</th>
                     <th className="px-3 py-2 font-medium">Started</th>
                     <th className="px-3 py-2 font-medium">Period end</th>
                     <th className="px-3 py-2 font-medium">Reference</th>
@@ -259,6 +260,23 @@ export default async function SubscriptionPage({ searchParams }) {
                           >
                             {rowState.label}
                           </Badge>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {row.coupon_code ? (
+                            <span className="font-medium text-emerald-700">
+                              {row.coupon_code}
+                              {row.discount_amount
+                                ? ` −₹${Number(row.discount_amount).toLocaleString('en-IN')}`
+                                : ''}
+                              {row.first_cycle_discount
+                                ? row.first_cycle_refunded
+                                  ? ' (refunded)'
+                                  : ' (refund due)'
+                                : ''}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
                         </td>
                         <td className="px-3 py-2.5 text-muted-foreground">
                           {formatDate(row.created_at)}

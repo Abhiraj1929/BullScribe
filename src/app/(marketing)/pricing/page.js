@@ -10,9 +10,9 @@ import { PLANS } from '@/lib/plans';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Pricing — AlphaPicks',
+  title: 'Pricing — Bullscribe',
   description:
-    'Monthly, annual and lifetime plans for AlphaPicks stock recommendations. Payments secured by Razorpay.',
+    'Monthly, annual and lifetime plans for Bullscribe stock recommendations. Payments secured by Razorpay.',
 };
 
 const COMPARISON = [
