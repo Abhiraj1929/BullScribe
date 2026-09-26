@@ -12,10 +12,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const FALLBACK_URL = "http://localhost:3000";
+
+function toURL(value) {
+  try {
+    return new URL(value);
+  } catch {
+    return new URL(FALLBACK_URL);
+  }
+}
+
+const siteUrl = toURL(process.env.NEXT_PUBLIC_SITE_URL || FALLBACK_URL).toString();
 
 export const metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: toURL(siteUrl),
   title: {
     default: "AlphaPicks — Stock recommendations with a plan",
     template: "%s — AlphaPicks",

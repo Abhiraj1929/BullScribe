@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { BarChart3 } from 'lucide-react';
-import { requireUser, getProfile, getLatestSubscription } from '@/lib/auth';
+import { requireUser, ensureProfile, getLatestSubscription } from '@/lib/auth';
 import { getSubscriptionState } from '@/lib/subscription';
 import { getPlan } from '@/lib/plans';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ const TONE_CLASSES = {
 
 export default async function DashboardLayout({ children }) {
   const { supabase, user } = await requireUser('/dashboard');
-  const profile = await getProfile(supabase, user.id);
+  const profile = await ensureProfile(supabase, user);
   const subscription = await getLatestSubscription(supabase, user.id);
   const state = getSubscriptionState(subscription);
   const plan = subscription ? getPlan(subscription.plan_code) : null;

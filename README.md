@@ -18,7 +18,7 @@ research-backed stock recommendations as subscriptions.
 | Payments | Razorpay Checkout for **subscriptions** and **one-time orders**, HMAC signature verification on both |
 | Webhooks | `/api/webhooks/razorpay` verifies `x-razorpay-signature` and syncs every lifecycle event into `subscriptions` |
 | Customer dashboard | Plan/status overview, days remaining, gated recommendations, cancel at period end / cancel now, plan upgrade-downgrade, billing history, account settings |
-| Admin dashboard | Role-protected (`role = 'admin'`) CRUD for stock recommendations with publish/unpublish toggle and subscriber + revenue stats |
+| Admin dashboard | `requireAdmin()` auth (role = 'admin') + instruction panel with the exact SQL until you are admin; users & subscription view (plans, status, billing history) and CRUD for stock recommendations with publish/unpublish toggle, subscriber count and revenue stats |
 | Data model | `profiles`, `subscriptions`, `stock_recommendations` with triggers, helper functions and RLS policies |
 
 ---
@@ -46,7 +46,9 @@ cp .env.example .env.local   # then fill in real values
 
 1. Supabase Dashboard → **SQL Editor → New query**
 2. Paste and run `supabase/migrations/0001_init.sql`
-3. (Optional) Paste and run `supabase/seed.sql` for three sample recommendations
+3. Paste and run `supabase/migrations/0002_admin_access.sql` (admin policies)
+4. Paste and run `supabase/migrations/0003_single_admin.sql` (only one admin may ever exist)
+5. (Optional) Paste and run `supabase/seed.sql` for three sample recommendations
 
 This creates the three tables, the `handle_new_user` trigger (auto-creates a
 `profiles` row for every new auth user), `updated_at` triggers, the
@@ -74,16 +76,26 @@ This creates the three tables, the `handle_new_user` trigger (auto-creates a
 3. Optional for quick local testing: **Authentication → Sign In / Providers →
    Email → turn off "Confirm email"** so signup logs you in immediately.
 
-### 3.4 Grant yourself admin access
+### 3.4 Make yourself the admin
 
-Sign up once (this creates your `profiles` row), then run:
+There is **no separate admin username/password** — you sign in with your normal
+account and flip its role in Supabase:
 
 ```sql
 update public.profiles set role = 'admin' where email = 'you@example.com';
 ```
 
-The `prevent_role_change` trigger only allows **admins** to change roles, so a
-user can never escalate their own account.
+Verify with `select email, role from public.profiles;`, then open `/admin`.
+Until then `/admin` shows an instruction panel with the exact SQL (no silent
+redirect). Forgot your password? `/forgot-password` resets the same login.
+
+Rules enforced by `prevent_role_change` (migration `0003_single_admin.sql`):
+
+- the platform allows **exactly one admin** row;
+- once an admin exists, app-level role changes are rejected (`Only one admin is
+  allowed on this platform`);
+- only the SQL editor (`service_role`) can change roles — which is exactly how
+  you promote yourself above.
 
 ---
 
@@ -196,7 +208,8 @@ src/
       settings/                # profile + password forms (server actions)
     admin/                     # protected admin area (role = admin)
       layout.js                # requireAdmin()
-      page.js                  # stats
+      page.js                  # stats + quick links
+      users/                   # all users, roles, subscriptions, billing history
       recommendations/         # table + server actions (create/update/delete/publish)
     api/
       checkout/route.js        # creates Razorpay subscription or order
@@ -209,7 +222,7 @@ src/
     marketing/                 # header, footer
     auth/                      # forms + Google button
     dashboard/                 # nav, user menu, settings forms, subscription manager
-    admin/                     # nav, recommendation form/dialog/table
+    admin/                     # nav, users table, access panel, recommendation form/dialog/table
     checkout/subscribe-button.js
   lib/
     plans.js                   # plan catalogue (prices, features, period helpers)
@@ -278,7 +291,7 @@ inside the action (route protection in the proxy is only an optimistic guard).
 
 | Table | Who can read | Who can write |
 | --- | --- | --- |
-| `profiles` | owner, admins | owner (role changes blocked unless admin), trigger on signup |
+| `profiles` | owner, admins | owner (own row, `role` changes blocked by trigger), **single-admin** rule in `0003_single_admin.sql`, trigger on signup |
 | `subscriptions` | owner, admins | **server only** (service role) + owner insert of non-active rows |
 | `stock_recommendations` | admins, or users with an **active** subscription (published rows only) | admins only |
 
@@ -295,14 +308,17 @@ Key invariants:
 ## 11. Manual QA checklist
 
 1. Sign up → confirm email → land on `/dashboard` with **No active plan**.
-2. Open `/pricing`, subscribe to Monthly with Razorpay test mode
+2. Open `/admin` — before promotion it shows the SQL to run; after running it,
+   reload → the panel opens with `Overview`, `Users` and `Recommendations`.
+3. Open `/pricing`, subscribe to Monthly with Razorpay test mode
    (UPI `success@razorpay` or card `4111 1111 1111 1111`).
-3. `/dashboard/recommendations` unlocks and shows the seeded picks.
-4. Cancel at period end → banner appears, `cancel_at_period_end` is set.
-5. Promote a second account to admin, create + publish a recommendation → it
-   appears for the subscriber instantly.
-6. Unpublish it → it disappears for subscribers (RLS).
-7. Fire a webhook with a bad signature → `401`, nothing written.
+4. `/dashboard/recommendations` unlocks and shows the seeded picks.
+5. Cancel at period end → banner appears, `cancel_at_period_end` is set.
+6. In **Admin → Users**, confirm both accounts are listed and only yours shows
+   the `Admin` badge; publish a recommendation → it appears for the subscriber
+   instantly.
+7. Unpublish it → it disappears for subscribers (RLS).
+8. Fire a webhook with a bad signature → `401`, nothing written.
 
 ---
 

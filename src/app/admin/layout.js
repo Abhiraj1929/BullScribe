@@ -1,15 +1,31 @@
 import Link from 'next/link';
 import { BarChart3, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { requireAdmin } from '@/lib/auth';
+import { ensureProfile, requireUser } from '@/lib/auth';
 import { AdminNav } from '@/components/admin/admin-nav';
+import { AdminAccessRequired } from '@/components/admin/admin-access-required';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = { title: 'Admin' };
 
+/**
+ * Admin auth: signed out -> /login; signed in but role != 'admin' -> an
+ * instruction panel (no redirect). Server actions and pages re-check the role
+ * through requireAdmin(), and RLS re-checks it in the database.
+ */
 export default async function AdminLayout({ children }) {
-  const { profile } = await requireAdmin('/admin');
+  const { supabase, user } = await requireUser('/admin');
+  const profile = await ensureProfile(supabase, user);
+
+  if (!profile || profile.role !== 'admin') {
+    return (
+      <AdminAccessRequired
+        email={user.email}
+        profileExists={Boolean(profile)}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-svh flex-col bg-muted/20">

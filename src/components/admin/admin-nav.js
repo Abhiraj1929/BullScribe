@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, LayoutList, LineChart } from 'lucide-react';
+import { ArrowLeft, LayoutList, LineChart, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LINKS = [
   { href: '/admin', label: 'Overview', icon: LayoutList },
+  { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/recommendations', label: 'Recommendations', icon: LineChart },
 ];
 

@@ -14,11 +14,13 @@ export default async function AdminOverviewPage() {
   const { supabase } = await requireAdmin('/admin');
 
   const [
+    { count: totalUsers },
     { count: totalPicks },
     { count: publishedPicks },
     { data: subscribers },
     { data: recentPicks },
   ] = await Promise.all([
+    supabase.from('profiles').select('id', { count: 'exact', head: true }),
     supabase.from('stock_recommendations').select('id', { count: 'exact', head: true }),
     supabase
       .from('stock_recommendations')
@@ -52,6 +54,7 @@ export default async function AdminOverviewPage() {
   }, 0);
 
   const stats = [
+    { label: 'Total users', value: String(totalUsers ?? 0), icon: Users },
     { label: 'Active subscribers', value: String(activeByUser.size), icon: Users },
     {
       label: 'Est. monthly revenue',
@@ -83,10 +86,20 @@ export default async function AdminOverviewPage() {
             Publishing activity and subscription health at a glance.
           </p>
         </div>
-        <Button render={<Link href="/admin/recommendations" />} nativeButton={false}>
-          Manage recommendations
-          <ArrowRight className="size-4" />
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            render={<Link href="/admin/users" />}
+            nativeButton={false}
+          >
+            Manage users
+            <ArrowRight className="size-4" />
+          </Button>
+          <Button render={<Link href="/admin/recommendations" />} nativeButton={false}>
+            Manage recommendations
+            <ArrowRight className="size-4" />
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
